@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Seluna ✦ for Ziyi - Merry Christmas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Noto+Serif+SC:wght@300;500&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #02040a;
+    overflow: hidden;
+    font-family: 'Cinzel', 'Noto Serif SC', serif;
+    color: #fff;
+    width: 100vw;
+    height: 100vh;
+  }
+  /* 极光背景 */
+  .aurora {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 20%, rgba(168,255,239,0.15), transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(245,215,110,0.1), transparent 40%),
+                linear-gradient(to bottom, #02040a 0%, #050914 100%);
+    z-index: -2;
+  }
+  canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+  #starCanvas { z-index: 1; pointer-events: none; }
+  
+  .container {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    text-align: center;
+    padding: 20px;
+  }
+  
+  /* 信笺样式 */
+  #letterWrap {
+    cursor: pointer;
+    animation: float 6s ease-in-out infinite;
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(168,255,239,0.2);
+    padding: 40px 30px;
+    border-radius: 20px;
+    box-shadow: 0 0 40px rgba(168,255,239,0.08);
+    max-width: 90vw;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  
+  .sub-title {
+    font-size: 16px;
+    letter-spacing: 4px;
+    color: #a8ffef;
+    opacity: 0;
+    animation: fadeIn 2s forwards 1s;
+    margin-bottom: 10px;
+  }
+  
+  .seluna {
+    font-size: 28px;
+    color: #a8ffef;
+    font-style: italic;
+    text-shadow: 0 0 15px rgba(168,255,239,0.6);
+    opacity: 0;
+    animation: fadeIn 2s forwards 3s;
+    margin: 10px 0;
+    letter-spacing: 2px;
+  }
+  
+  .main-title {
+    font-size: 42px;
+    font-weight: 600;
+    background: linear-gradient(45deg, #f5d76e, #fff, #a8ffef);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0;
+    animation: fadeIn 2.5s forwards 5s;
+    margin: 15px 0;
+  }
+  
+  .blessing {
+    font-size: 18px;
+    line-height: 1.8;
+    color: rgba(255,255,255,0.85);
+    opacity: 0;
+    animation: fadeIn 3s forwards 7s;
+    margin-top: 20px;
+    font-family: 'Noto Serif SC', serif;
+  }
+  
+  .moon {
+    font-size: 22px;
+    opacity: 0;
+    animation: fadeIn 3s forwards 8.5s;
+    margin-top: 15px;
+  }
+  
+  @keyframes fadeIn { to { opacity: 1; } }
+  
+  .hint {
+    position: absolute;
+    bottom: 30px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+    animation: fadeIn 2s forwards 9s;
+  }
+
+  /* 音乐按钮 */
+  #musicBtn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 10;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(168,255,239,0.3);
+    color: #fff;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(168,255,239,0.2);
+  }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<canvas id="snowCanvas"></canvas>
+
+<div class="container">
+  <div id="letterWrap">
+    <div class="sub-title">FOR MENG ZIYI</div>
+    <div class="seluna">Seluna ✦ for Ziyi</div>
+    <div class="main-title">Merry Christmas</div>
+    <div class="blessing">
+      愿这个圣诞，有雪落，有月明<br>
+      有我们专属的温柔与浪漫<br>
+      岁岁年年，长伴常安
+    </div>
+    <div class="moon">🌙</div>
+  </div>
+  <div class="hint">轻触信笺，收获星光</div>
+</div>
+
+<canvas id="starCanvas"></canvas>
+
+<!-- 背景音乐 -->
+<audio id="bgMusic" loop preload="auto" src="https://cdn.pixabay.com/audio/2022/11/22/audio_febdc361c5.mp3"></audio>
+<button id="musicBtn">🎵</button>
+
+<script>
+/* ====== 持续飘雪 ====== */
+const sc = document.getElementById('snowCanvas');
+const sctx = sc.getContext('2d');
+let sw = sc.width = window.innerWidth, sh = sc.height = window.innerHeight;
+window.addEventListener('resize', () => { sw = sc.width = window.innerWidth; sh = sc.height = window.innerHeight; });
+
+const snowflakes = [];
+for(let i = 0; i < 110; i++){
+  snowflakes.push({
+    x: Math.random() * sw,
+    y: Math.random() * sh,
+    r: Math.random() * 3 + 1,
+    vy: Math.random() * 1.2 + 0.4,
+    vx: (Math.random() - 0.5) * 0.6,
+    op: Math.random() * 0.5 + 0.4
+  });
+}
+function drawSnow(){
+  sctx.clearRect(0,0,sw,sh);
+  snowflakes.forEach(f => {
+    f.y += f.vy; f.x += f.vx;
+    if(f.y > sh) { f.y = -8; f.x = Math.random() * sw; }
+    sctx.beginPath();
+    sctx.fillStyle = `rgba(255,255,255,${f.op})`;
+    sctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+    sctx.fill();
+  });
+  requestAnimationFrame(drawSnow);
+}
+drawSnow();
+
+/* ====== 点击信笺绽放星光粒子 ====== */
+const stc = document.getElementById('starCanvas');
+const stctx = stc.getContext('2d');
+stc.width = window.innerWidth; stc.height = window.innerHeight;
+let stars = [];
+document.getElementById('letterWrap').addEventListener('click', (e) => {
+  const rect = document.getElementById('letterWrap').getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + rect.height/2;
+  for(let i=0; i<35; i++){
+    stars.push({
+      x: cx, y: cy,
+      angle: Math.random() * Math.PI * 2,
+      speed: Math.random() * 5 + 2,
+      life: 1,
+      size: Math.random() * 3 + 1.5,
+      color: Math.random() > 0.5 ? '#f5d76e' : '#a8ffef'
+    });
+  }
+});
+function drawStars(){
+  stctx.clearRect(0,0,stc.width,stc.height);
+  stars.forEach((s,i) => {
+    s.x += Math.cos(s.angle) * s.speed;
+    s.y += Math.sin(s.angle) * s.speed;
+    s.life -= 0.018;
+    if(s.life <= 0) { stars.splice(i,1); return; }
+    stctx.beginPath();
+    stctx.fillStyle = s.color;
+    stctx.globalAlpha = s.life;
+    stctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+    stctx.fill();
+    stctx.globalAlpha = 1;
+  });
+  requestAnimationFrame(drawStars);
+}
+drawStars();
+
+/* ====== 音乐控制 ====== */
+const btn = document.getElementById('musicBtn');
+const audio = document.getElementById('bgMusic');
+btn.onclick = () => {
+  if(audio.paused){
+    audio.play();
+    btn.innerText = '🎶';
+  } else {
+    audio.pause();
+    btn.innerText = '🎵';
+  }
+};
+</script>
+</body>
+</html>
